@@ -1,0 +1,14 @@
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+dist/
+.env
+.angular/
+npm-debug.log*
+frontend/dist/
+backend/.env
+*.log
+.vscode/
+# Scripts locais de inicialização (não publicar no GitHub)
+*.bat
+*.ps1

@@ -1,0 +1,40 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+  <div class="container">
+    <a class="navbar-brand fw-semibold" [routerLink]="rotaLogo()">ConectaPalestras</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarPrincipal">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarPrincipal">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        @if (authService.isLogado()) {
+          <li class="nav-item"><a class="nav-link" routerLink="/eventos" routerLinkActive="active">Eventos</a></li>
+        }
+        @if (authService.isLogado() && !authService.isAdmin()) {
+          <li class="nav-item"><a class="nav-link" routerLink="/minhas-inscricoes" routerLinkActive="active">Minhas inscrições</a></li>
+        }
+        @if (authService.isLogado()) {
+          <li class="nav-item"><a class="nav-link" routerLink="/historico" routerLinkActive="active">Histórico</a></li>
+        }
+      </ul>
+
+      <div class="d-flex align-items-center gap-2">
+        @if (authService.usuarioAtual(); as usuario) {
+          <span class="navbar-text text-white">Olá, {{ usuario.nome }}</span>
+          <button class="btn btn-outline-light btn-sm" type="button" (click)="logout()">Sair</button>
+        }
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="page-shell">
+  <router-outlet></router-outlet>
+</main>
+
+<footer class="app-footer">
+  <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+    <span>ConectaPalestras</span>
+    <span>Sistema acadêmico de gerenciamento de palestras e inscrições.</span>
+  </div>
+</footer>

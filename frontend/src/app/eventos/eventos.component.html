@@ -1,0 +1,232 @@
+<div class="container">
+  @if (notificacao) {
+    <div class="floating-toast" [class.floating-toast-error]="notificacao.tipo === 'erro'" [class.floating-toast-success]="notificacao.tipo === 'sucesso'">
+      <span>{{ notificacao.mensagem }}</span>
+      <button class="floating-toast-close" type="button" aria-label="Fechar notificação" (click)="fecharNotificacao()">x</button>
+    </div>
+  }
+
+  @if (carregandoInscricoes || inscricoesPalestra) {
+    <div class="inscricoes-modal-backdrop" (click)="fecharInscricoes()">
+      <section class="inscricoes-modal" role="dialog" aria-modal="true" aria-labelledby="tituloInscricoes" (click)="$event.stopPropagation()">
+        <header class="inscricoes-modal-header">
+          <div>
+            <h2 class="h5 mb-1" id="tituloInscricoes">Inscrições</h2>
+            @if (inscricoesPalestra) {
+              <p class="text-muted mb-0">{{ inscricoesPalestra.palestra.titulo }}</p>
+            }
+          </div>
+          <button class="modal-close-button" type="button" aria-label="Fechar" (click)="fecharInscricoes()">x</button>
+        </header>
+
+        @if (carregandoInscricoes) {
+          <div class="py-4 text-center text-muted">Carregando inscrições...</div>
+        } @else if (inscricoesPalestra) {
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Participante</th>
+                  <th>E-mail</th>
+                  <th>Inscrito em</th>
+                  <th>Token</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (participante of inscricoesPalestra.participantes; track participante.id) {
+                  <tr>
+                    <td>{{ participante.nome }}</td>
+                    <td>{{ participante.email }}</td>
+                    <td>{{ participante.inscrito_em | date:'dd/MM/yyyy HH:mm' }}</td>
+                    <td><strong class="token-code">{{ participante.token }}</strong></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <footer class="inscricoes-modal-footer">
+            <span>Total de inscritos: <strong>{{ inscricoesPalestra.total }}</strong></span>
+            <button class="btn btn-outline-primary btn-sm" type="button" (click)="imprimirTokens()">
+              Imprimir tokens
+            </button>
+          </footer>
+        }
+      </section>
+    </div>
+  }
+
+  @if (modalNovaPalestraAberto) {
+    <div class="inscricoes-modal-backdrop" (click)="fecharNovaPalestra()">
+      <section class="inscricoes-modal palestra-modal" role="dialog" aria-modal="true" aria-labelledby="tituloNovaPalestra" (click)="$event.stopPropagation()">
+        <header class="inscricoes-modal-header">
+          <h2 class="h5 mb-0" id="tituloNovaPalestra">Nova palestra</h2>
+          <button class="modal-close-button" type="button" aria-label="Fechar" (click)="fecharNovaPalestra()">x</button>
+        </header>
+
+        <form class="palestra-modal-form" [formGroup]="formNovaPalestra" (ngSubmit)="salvarNovaPalestra()" novalidate>
+          @if (erroNovaPalestra) {
+            <div class="alert alert-danger">{{ erroNovaPalestra }}</div>
+          }
+
+          <div class="mb-3">
+            <label class="form-label" for="novoTitulo">Título</label>
+            <input class="form-control" id="novoTitulo" formControlName="titulo">
+            @if (formNovaPalestra.controls.titulo.touched && formNovaPalestra.controls.titulo.invalid) {
+              <div class="text-danger small mt-1">Informe pelo menos 3 caracteres.</div>
+            }
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="novaDescricao">Descrição</label>
+            <textarea class="form-control" id="novaDescricao" rows="3" formControlName="descricao"></textarea>
+            @if (formNovaPalestra.controls.descricao.touched && formNovaPalestra.controls.descricao.invalid) {
+              <div class="text-danger small mt-1">Informe pelo menos 10 caracteres.</div>
+            }
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="novoLocal">Local</label>
+              <input class="form-control" id="novoLocal" formControlName="local">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="novaData">Data e hora</label>
+              <input class="form-control" id="novaData" type="datetime-local" formControlName="data">
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="novoPalestrante">Palestrante</label>
+              <input class="form-control" id="novoPalestrante" formControlName="palestrante">
+            </div>
+            <div class="col-md-3 mb-3">
+              <label class="form-label" for="novoValor">Valor</label>
+              <input class="form-control" id="novoValor" type="number" min="0" step="0.01" formControlName="valor">
+            </div>
+            <div class="col-md-3 mb-3">
+              <label class="form-label" for="novaCapacidade">Capacidade</label>
+              <input class="form-control" id="novaCapacidade" type="number" min="1" step="1" formControlName="capacidade">
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <button class="btn btn-outline-secondary" type="button" (click)="fecharNovaPalestra()">Cancelar</button>
+            <button class="btn btn-primary" type="submit" [disabled]="salvandoPalestra">
+              {{ salvandoPalestra ? 'Salvando...' : 'Salvar palestra' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (inscricoesPalestra) {
+    <section class="print-token-sheet">
+      <header class="print-token-header">
+        <h1>Tokens de presença</h1>
+        <p>Sistema ConectaPalestras</p>
+      </header>
+      <div class="print-token-grid">
+        @for (participante of inscricoesPalestra.participantes; track participante.id) {
+          <article class="print-token-card">
+            <div class="print-token-name">{{ participante.nome }}</div>
+            <div class="print-token-value">{{ participante.token }}</div>
+          </article>
+        }
+      </div>
+    </section>
+  }
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="h2 mb-1">Eventos e palestras</h1>
+      <p class="text-muted mb-0">Escolha uma palestra e faça sua inscrição.</p>
+    </div>
+    @if (authService.isAdmin()) {
+      <button class="btn btn-primary" type="button" (click)="abrirNovaPalestra()">Nova palestra</button>
+    }
+  </div>
+
+  <div class="filter-panel mb-4">
+    <label class="form-label" for="filtroPalestras">Buscar palestras</label>
+    <div class="d-flex flex-column flex-lg-row gap-2">
+      <div class="input-group">
+        <input
+          class="form-control"
+          id="filtroPalestras"
+          type="search"
+          [(ngModel)]="filtro"
+          placeholder="Pesquise por título, palestrante, local ou data">
+        @if (filtro || somenteComVagas) {
+          <button class="btn btn-outline-secondary" type="button" (click)="limparFiltro()">Limpar</button>
+        }
+      </div>
+
+      <input class="btn-check" id="somenteComVagas" type="checkbox" [(ngModel)]="somenteComVagas">
+      <label class="btn btn-outline-success filter-toggle" for="somenteComVagas">Somente com vagas</label>
+    </div>
+  </div>
+
+  @if (carregando) {
+    <div class="alert alert-info">Carregando palestras...</div>
+  } @else if (palestras.length === 0) {
+    <div class="alert alert-warning">Nenhuma palestra cadastrada.</div>
+  } @else if (palestrasFiltradas.length === 0) {
+    <div class="alert alert-warning">Nenhuma palestra encontrada para o filtro informado.</div>
+  }
+
+  <div class="row g-4">
+    @for (palestra of palestrasFiltradas; track palestra.id) {
+      <div class="col-md-6 col-xl-4">
+        <div class="card app-card evento-card">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+              <h2 class="h5 mb-0">{{ palestra.titulo }}</h2>
+              <span class="badge badge-soft">{{ palestra.total_inscritos }} / {{ palestra.capacidade }} inscritos</span>
+            </div>
+            <p class="text-muted">{{ palestra.descricao }}</p>
+            <ul class="list-unstyled small mb-4">
+              <li><strong>Local:</strong> {{ palestra.local }}</li>
+              <li><strong>Data:</strong> {{ palestra.data | date:'dd/MM/yyyy HH:mm' }}</li>
+              <li><strong>Palestrante:</strong> {{ palestra.palestrante }}</li>
+              <li><strong>Valor:</strong> {{ valorFormatado(palestra.valor) }}</li>
+              <li><strong>Capacidade:</strong> {{ palestra.capacidade }} vagas</li>
+            </ul>
+
+            <div class="mt-auto d-flex flex-wrap gap-2">
+              @if (authService.isAdmin()) {
+                <div class="admin-card-actions">
+                  <div class="d-flex gap-2">
+                    <a class="btn btn-outline-primary btn-sm" [routerLink]="['/palestras/editar', palestra.id]">Editar</a>
+                    <button class="btn btn-outline-danger btn-sm" type="button" (click)="excluir(palestra.id)">Excluir</button>
+                  </div>
+                  @if (palestra.total_inscritos > 0) {
+                    <button class="btn btn-success btn-sm" type="button" (click)="abrirInscricoes(palestra.id)">Inscrições</button>
+                  }
+                </div>
+              } @else if (authService.isLogado()) {
+                @if (inscritas.has(palestra.id)) {
+                  <div class="inscricao-actions">
+                    <button class="btn btn-outline-danger btn-sm" type="button" (click)="cancelarInscricao(palestra.id)">
+                      Cancelar inscrição
+                    </button>
+                    <span class="badge text-bg-success align-self-center">Você já está inscrito</span>
+                  </div>
+                } @else if (capacidadeEsgotada(palestra)) {
+                  <div class="inscricao-actions justify-content-end">
+                    <span class="capacidade-esgotada">capacidade esgoatada</span>
+                  </div>
+                } @else {
+                  <button class="btn btn-primary btn-sm" type="button" (click)="inscrever(palestra.id)">Inscrever-se</button>
+                }
+              } @else {
+                <a class="btn btn-outline-primary btn-sm" routerLink="/login">Entrar para se inscrever</a>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

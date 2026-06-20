@@ -1,0 +1,48 @@
+<div class="container">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="h2 mb-1">Minhas inscrições</h1>
+      <p class="text-muted mb-0">Acompanhe e cancele suas inscrições em palestras.</p>
+    </div>
+    <a class="btn btn-outline-primary" routerLink="/eventos">Ver eventos</a>
+  </div>
+
+  @if (mensagemErro) {
+    <div class="alert alert-danger">{{ mensagemErro }}</div>
+  }
+  @if (mensagemSucesso) {
+    <div class="alert alert-success">{{ mensagemSucesso }}</div>
+  }
+  @if (carregando) {
+    <div class="alert alert-info">Carregando inscrições...</div>
+  } @else if (inscricoes.length === 0) {
+    <div class="alert alert-warning">Você ainda não possui inscrições.</div>
+  }
+
+  <div class="row g-4">
+    @for (inscricao of inscricoes; track inscricao.inscricao_id) {
+      <div class="col-md-6">
+        <div class="card app-card">
+          <div class="card-body">
+            <div class="d-flex justify-content-between gap-3">
+              <h2 class="h5">{{ inscricao.titulo }}</h2>
+              <span class="badge badge-soft align-self-start">{{ inscricao.total_inscritos }} inscritos</span>
+            </div>
+            <p class="text-muted">{{ inscricao.descricao }}</p>
+            <ul class="list-unstyled small">
+              <li><strong>Local:</strong> {{ inscricao.local }}</li>
+              <li><strong>Data:</strong> {{ inscricao.data | date:'dd/MM/yyyy HH:mm' }}</li>
+              <li><strong>Palestrante:</strong> {{ inscricao.palestrante }}</li>
+              <li><strong>Valor:</strong> {{ valorFormatado(inscricao.valor) }}</li>
+              <li><strong>Capacidade:</strong> {{ inscricao.total_inscritos }} / {{ inscricao.capacidade }} inscritos</li>
+              <li><strong>Inscrito em:</strong> {{ inscricao.inscrito_em | date:'dd/MM/yyyy HH:mm' }}</li>
+            </ul>
+            <button class="btn btn-outline-danger btn-sm" type="button" (click)="cancelar(inscricao.id)">
+              Cancelar inscrição
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

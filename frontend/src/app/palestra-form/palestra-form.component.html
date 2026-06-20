@@ -1,0 +1,80 @@
+<div class="container form-container">
+  <div class="card app-card">
+    <div class="card-body p-4">
+      <h1 class="h3 mb-3">{{ palestraId ? 'Editar palestra' : 'Nova palestra' }}</h1>
+
+      @if (mensagemErro) {
+        <div class="alert alert-danger">{{ mensagemErro }}</div>
+      }
+      @if (carregando) {
+        <div class="alert alert-info">Carregando palestra...</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+        <div class="mb-3">
+          <label class="form-label" for="titulo">Título</label>
+          <input class="form-control" id="titulo" formControlName="titulo">
+          @if (form.controls.titulo.touched && form.controls.titulo.invalid) {
+            <div class="text-danger small mt-1">Informe pelo menos 3 caracteres.</div>
+          }
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="descricao">Descrição</label>
+          <textarea class="form-control" id="descricao" rows="4" formControlName="descricao"></textarea>
+          @if (form.controls.descricao.touched && form.controls.descricao.invalid) {
+            <div class="text-danger small mt-1">Informe pelo menos 10 caracteres.</div>
+          }
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label" for="local">Local</label>
+            <input class="form-control" id="local" formControlName="local">
+            @if (form.controls.local.touched && form.controls.local.invalid) {
+              <div class="text-danger small mt-1">Informe o local.</div>
+            }
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label" for="data">Data e hora</label>
+            <input class="form-control" id="data" type="datetime-local" formControlName="data">
+            @if (form.controls.data.touched && form.controls.data.invalid) {
+              <div class="text-danger small mt-1">Informe uma data válida.</div>
+            }
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 mb-4">
+            <label class="form-label" for="palestrante">Palestrante</label>
+            <input class="form-control" id="palestrante" formControlName="palestrante">
+            @if (form.controls.palestrante.touched && form.controls.palestrante.invalid) {
+              <div class="text-danger small mt-1">Informe pelo menos 3 caracteres.</div>
+            }
+          </div>
+          <div class="col-md-3 mb-4">
+            <label class="form-label" for="valor">Valor</label>
+            <input class="form-control" id="valor" type="number" min="0" step="0.01" formControlName="valor">
+            @if (form.controls.valor.touched && form.controls.valor.invalid) {
+              <div class="text-danger small mt-1">O valor não pode ser negativo.</div>
+            }
+          </div>
+          <div class="col-md-3 mb-4">
+            <label class="form-label" for="capacidade">Capacidade</label>
+            <input class="form-control" id="capacidade" type="number" min="1" step="1" formControlName="capacidade">
+            @if (form.controls.capacidade.touched && form.controls.capacidade.invalid) {
+              <div class="text-danger small mt-1">Informe pelo menos 1 vaga.</div>
+            }
+          </div>
+        </div>
+
+        <div class="d-flex gap-2">
+          <button class="btn btn-primary" type="submit" [disabled]="salvando">
+            {{ salvando ? 'Salvando...' : 'Salvar' }}
+          </button>
+          <button class="btn btn-outline-secondary" type="button" (click)="cancelar()">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

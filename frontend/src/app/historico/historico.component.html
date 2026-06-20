@@ -1,0 +1,220 @@
+<div class="container historico-page">
+  @if (mensagemSucesso) {
+    <div class="floating-toast floating-toast-success" role="status" aria-live="polite">
+      <span>{{ mensagemSucesso }}</span>
+      <button class="floating-toast-close" type="button" aria-label="Fechar" (click)="fecharMensagemSucesso()">×</button>
+    </div>
+  }
+
+  @if (carregandoInscricoes || inscricoesPalestra) {
+    <div class="inscricoes-modal-backdrop" (click)="fecharInscricoes()">
+      <section class="inscricoes-modal historico-inscricoes-modal" role="dialog" aria-modal="true" aria-labelledby="tituloInscricoesHistorico" (click)="$event.stopPropagation()">
+        <header class="inscricoes-modal-header">
+          <div>
+            <h2 class="h5 mb-1" id="tituloInscricoesHistorico">Participantes</h2>
+            @if (inscricoesPalestra) {
+              <p class="text-muted mb-0">{{ inscricoesPalestra.palestra.titulo }}</p>
+            }
+          </div>
+          <button class="modal-close-button" type="button" aria-label="Fechar" (click)="fecharInscricoes()">×</button>
+        </header>
+
+        @if (carregandoInscricoes) {
+          <div class="py-4 text-center text-muted">Carregando inscrições...</div>
+        } @else if (inscricoesPalestra) {
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Participante</th>
+                  <th>E-mail</th>
+                  <th>Inscrito em</th>
+                  <th>Token</th>
+                  <th>Certificado</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (participante of inscricoesPalestra.participantes; track participante.id) {
+                  <tr>
+                    <td>{{ participante.nome }}</td>
+                    <td>{{ participante.email }}</td>
+                    <td>{{ participante.inscrito_em | date:'dd/MM/yyyy HH:mm' }}</td>
+                    <td><strong class="token-code">{{ participante.token }}</strong></td>
+                    <td>
+                      <span class="badge" [class.text-bg-success]="certificadoEmitido(participante)" [class.text-bg-warning]="!certificadoEmitido(participante)">
+                        {{ certificadoEmitido(participante) ? 'Emitido' : 'Pendente' }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <footer class="inscricoes-modal-footer">
+            <span>Total de inscritos: <strong>{{ inscricoesPalestra.total }}</strong></span>
+            <small class="text-muted">A emissão é confirmada exclusivamente pelo token do participante.</small>
+          </footer>
+        }
+      </section>
+    </div>
+  }
+
+  @if (inscricaoCertificado) {
+    <div class="inscricoes-modal-backdrop" (click)="fecharCertificado()">
+      <section class="inscricoes-modal certificado-modal" role="dialog" aria-modal="true" aria-labelledby="tituloCertificado" (click)="$event.stopPropagation()">
+        <header class="certificado-modal-hero">
+          <div class="certificado-icon" aria-hidden="true">✓</div>
+          <div>
+            <p class="certificado-eyebrow mb-1">Confirmação de presença</p>
+            <h2 class="h4 mb-1" id="tituloCertificado">Emitir certificado</h2>
+            <p class="mb-0 opacity-75">{{ inscricaoCertificado.titulo }}</p>
+          </div>
+          <button class="modal-close-button certificado-close" type="button" aria-label="Fechar" (click)="fecharCertificado()">×</button>
+        </header>
+
+        <form class="certificado-modal-body" (ngSubmit)="emitirCertificado()">
+          <p class="text-muted">
+            Digite o token de 5 caracteres entregue presencialmente. Ele confirma sua participação e libera o certificado em PDF.
+          </p>
+
+          <label class="form-label fw-semibold" for="tokenPresenca">Token de presença</label>
+          <input
+            class="form-control token-input"
+            id="tokenPresenca"
+            name="tokenPresenca"
+            type="text"
+            inputmode="text"
+            autocomplete="off"
+            maxlength="5"
+            placeholder="A1B2C"
+            [(ngModel)]="tokenPresenca"
+            (input)="normalizarToken()"
+            [disabled]="emitindoCertificado"
+            autofocus>
+          <div class="form-text">Após a confirmação, as próximas vias serão baixadas sem solicitar o token novamente.</div>
+
+          @if (mensagemErro) {
+            <div class="alert alert-danger mt-3 mb-0">{{ mensagemErro }}</div>
+          }
+
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <button class="btn btn-light" type="button" (click)="fecharCertificado()" [disabled]="emitindoCertificado">Cancelar</button>
+            <button class="btn btn-certificate" type="submit" [disabled]="emitindoCertificado || tokenPresenca.length !== 5">
+              {{ emitindoCertificado ? 'Validando...' : 'Validar e baixar PDF' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <h1 class="h2 mb-1">Histórico</h1>
+      <p class="text-muted mb-0">
+        {{ authService.isAdmin() ? 'Palestras realizadas e situação dos certificados.' : 'Suas palestras realizadas e certificados de participação.' }}
+      </p>
+    </div>
+  </div>
+
+  @if (mensagemErro && !inscricaoCertificado) {
+    <div class="alert alert-danger">{{ mensagemErro }}</div>
+  }
+  @if (carregando) {
+    <div class="alert alert-info">Carregando histórico...</div>
+  }
+
+  @if (!authService.isAdmin() && !carregando) {
+    <section class="card app-card filter-panel historico-filter mb-4">
+      <div class="card-body">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-8">
+            <label class="form-label fw-semibold" for="buscaHistorico">Buscar palestra</label>
+            <input class="form-control" id="buscaHistorico" type="search" placeholder="Título, palestrante ou local" [(ngModel)]="busca">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold" for="filtroCertificado">Certificado</label>
+            <select class="form-select" id="filtroCertificado" [(ngModel)]="filtroCertificado">
+              <option value="todos">Todos</option>
+              <option value="pendente">Pendente</option>
+              <option value="emitido">Emitido</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    @if (inscricoes.length === 0) {
+      <div class="alert alert-warning">Você ainda não possui palestras realizadas no histórico.</div>
+    } @else if (inscricoesFiltradas.length === 0) {
+      <div class="alert alert-light border">Nenhum evento corresponde aos filtros selecionados.</div>
+    }
+
+    <div class="row g-4">
+      @for (inscricao of inscricoesFiltradas; track inscricao.inscricao_id) {
+        <div class="col-md-6 col-xl-4">
+          <article class="card app-card evento-card historico-card">
+            <div class="card-body d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                <span class="badge" [class.text-bg-success]="certificadoEmitido(inscricao)" [class.text-bg-warning]="!certificadoEmitido(inscricao)">
+                  {{ certificadoEmitido(inscricao) ? 'Certificado emitido' : 'Certificado pendente' }}
+                </span>
+                <span class="small text-muted">{{ inscricao.data | date:'dd/MM/yyyy' }}</span>
+              </div>
+              <h2 class="h5">{{ inscricao.titulo }}</h2>
+              <p class="text-muted historico-description">{{ inscricao.descricao }}</p>
+              <ul class="list-unstyled small mb-4">
+                <li><strong>Local:</strong> {{ inscricao.local }}</li>
+                <li><strong>Data:</strong> {{ inscricao.data | date:'dd/MM/yyyy HH:mm' }}</li>
+                <li><strong>Palestrante:</strong> {{ inscricao.palestrante }}</li>
+                @if (inscricao.certificado_emitido_em) {
+                  <li><strong>Emitido em:</strong> {{ inscricao.certificado_emitido_em | date:'dd/MM/yyyy HH:mm' }}</li>
+                }
+              </ul>
+              <button class="btn btn-certificate mt-auto" type="button" (click)="abrirCertificado(inscricao)" [disabled]="emitindoCertificado">
+                {{ certificadoEmitido(inscricao) ? (emitindoCertificado ? 'Baixando...' : 'Baixar segunda via') : 'Emitir certificado' }}
+              </button>
+            </div>
+          </article>
+        </div>
+      }
+    </div>
+  }
+
+  @if (authService.isAdmin() && !carregando) {
+    @if (palestras.length === 0) {
+      <div class="alert alert-warning">Nenhuma palestra realizada até o momento.</div>
+    }
+
+    <div class="row g-4">
+      @for (palestra of palestras; track palestra.id) {
+        <div class="col-md-6 col-xl-4">
+          <article class="card app-card evento-card">
+            <div class="card-body d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                <h2 class="h5 mb-0">{{ palestra.titulo }}</h2>
+                <span class="badge text-bg-secondary">Realizada</span>
+              </div>
+              <p class="text-muted">{{ palestra.descricao }}</p>
+              <ul class="list-unstyled small mb-4">
+                <li><strong>Local:</strong> {{ palestra.local }}</li>
+                <li><strong>Data:</strong> {{ palestra.data | date:'dd/MM/yyyy HH:mm' }}</li>
+                <li><strong>Palestrante:</strong> {{ palestra.palestrante }}</li>
+                <li><strong>Valor:</strong> {{ valorFormatado(palestra.valor) }}</li>
+                <li><strong>Participação:</strong> {{ palestra.total_inscritos }} / {{ palestra.capacidade }}</li>
+              </ul>
+
+              @if (palestra.total_inscritos > 0) {
+                <div class="mt-auto d-flex justify-content-end">
+                  <button class="btn btn-outline-brown btn-sm" type="button" (click)="abrirInscricoes(palestra.id)">
+                    Ver participantes
+                  </button>
+                </div>
+              }
+            </div>
+          </article>
+        </div>
+      }
+    </div>
+  }
+</div>
